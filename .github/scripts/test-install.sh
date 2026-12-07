@@ -4,6 +4,8 @@ set -euo pipefail
 [[ $EUID -eq 0 ]] || { echo 'Run with sudo'; exit 1; }
 cfg=/etc/tg-ws-proxy-ubuntu/config.json
 [[ ! -e $cfg ]] || { echo 'Use a clean CI runner, not an installed server'; exit 1; }
+# Reproduce deployment from a root shell/script with private default modes.
+umask 077
 
 check_listener() {
   python3 - <<'PY'
