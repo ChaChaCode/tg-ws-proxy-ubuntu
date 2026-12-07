@@ -1,0 +1,35 @@
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  verify:
+    strategy:
+      matrix:
+        os: [ubuntu-22.04, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 -m venv .venv
+          .venv/bin/pip install -r ubuntu/requirements.txt pytest pytest-subtests
+          PYTHONPATH=. .venv/bin/python -m pytest -q
+          bash -n install.sh && bash -n uninstall.sh
+  publish:
+    needs: verify
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Package source
+        run: |
+          git archive --format=zip --prefix=tg-ws-proxy-ubuntu/ HEAD > tg-ws-proxy-ubuntu.zip
+          sha256sum tg-ws-proxy-ubuntu.zip > SHA256SUMS
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: gh release create "$TAG" tg-ws-proxy-ubuntu.zip SHA256SUMS --verify-tag --generate-notes

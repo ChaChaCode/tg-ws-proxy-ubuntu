@@ -1,0 +1,10 @@
+name: Предложение функции
+description: Идея для развития Ubuntu-версии
+title: '[Feature]: '
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: Что добавить и зачем?
+    validations:
+      required: true

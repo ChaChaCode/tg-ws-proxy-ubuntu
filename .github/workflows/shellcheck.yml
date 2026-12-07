@@ -1,0 +1,11 @@
+name: Shell scripts
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash -n install.sh && bash -n uninstall.sh
+      - run: shellcheck --severity=warning install.sh uninstall.sh

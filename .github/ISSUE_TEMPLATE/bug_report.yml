@@ -1,0 +1,23 @@
+name: Сообщение об ошибке
+description: Проблема с Ubuntu-версией прокси
+title: '[Bug]: '
+body:
+  - type: dropdown
+    id: os
+    attributes:
+      label: Версия Ubuntu
+      options: ['22.04', '24.04', 'Другая']
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Версия прокси, шаги воспроизведения и ожидаемый результат
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Логи без секретов
+      description: Удалите secret, ссылки подключения, IP и персональные данные перед публикацией.
+      render: text
