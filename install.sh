@@ -2,7 +2,7 @@
 set -euo pipefail
 [[ $EUID -eq 0 ]] || { echo 'Run with sudo'; exit 1; }
 source /etc/os-release
-[[ $ID == ubuntu && ( $VERSION_ID == 22.04 || $VERSION_ID == 24.04 ) ]] || { echo 'Ubuntu 22.04 or 24.04 required'; exit 1; }
+[[ $ID == ubuntu && ( $VERSION_ID == 22.04 || $VERSION_ID == 24.04 || $VERSION_ID == 26.04 ) ]] || { echo 'Ubuntu 22.04, 24.04 or 26.04 required'; exit 1; }
 src=$(cd -- "$(dirname -- "$0")" && pwd)
 app=/opt/tg-ws-proxy-ubuntu
 cfg=/etc/tg-ws-proxy-ubuntu
