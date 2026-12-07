@@ -1,0 +1,24 @@
+[Unit]
+Description=Telegram WebSocket Proxy (Ubuntu)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=tgwsproxy
+Group=tgwsproxy
+WorkingDirectory=/opt/tg-ws-proxy-ubuntu
+ExecStart=/opt/tg-ws-proxy-ubuntu/venv/bin/python -u /opt/tg-ws-proxy-ubuntu/ubuntu/run.py
+Restart=on-failure
+RestartSec=5
+KillSignal=SIGINT
+TimeoutStopSec=30
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+UMask=0077
+Environment=PYTHONDONTWRITEBYTECODE=1
+
+[Install]
+WantedBy=multi-user.target
