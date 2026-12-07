@@ -12,11 +12,16 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y python3-venv python3-tk shellcheck
       - run: |
           python3 -m venv .venv
-          .venv/bin/pip install -r ubuntu/requirements.txt pytest pytest-subtests
+          .venv/bin/pip install -r ubuntu/requirements-dev.txt
           PYTHONPATH=. .venv/bin/python -m pytest -q
+          .venv/bin/ruff check proxy utils ubuntu
           bash -n install.sh && bash -n uninstall.sh
+          shellcheck --severity=warning install.sh uninstall.sh .github/scripts/test-install.sh
+      - name: Verify install, restart and uninstall
+        run: sudo bash .github/scripts/test-install.sh
   publish:
     needs: verify
     runs-on: ubuntu-24.04

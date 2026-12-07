@@ -307,10 +307,12 @@ class H2WireTest(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(fresh[2], bodies[2])
             self.respond(fresh, b'n' * 40)
             self.assertEqual(await asyncio.wait_for(channel.receive(), 1), b'n' * 40)
+            self.assertEqual(channel.replay_requests, 1)
             self.respond(poll, b'd' * (128 * 1024))
             self.assertEqual(await asyncio.wait_for(channel.receive(), 1), b'd' * (128 * 1024))
             self.assertEqual(channel.replay_rotations, 0)
-            self.assertEqual(channel.replay_requests, 1)
+            # Consuming the final reply wakes recovery and may start the next
+            # idle poll. Count requests while the original poll is still open.
 
     async def test_replay_rotation_does_not_interrupt_upload(self):
         channel = _HttpChannel(self.lane, 1, 'replay-upload-test')
@@ -817,6 +819,7 @@ class H2WireTest(unittest.IsolatedAsyncioTestCase):
         original = None
         recovered = asyncio.Event()
         chatter_reply = asyncio.Event()
+        chatter_ready = asyncio.Event()
         chatter_requests = 0
 
         async def server():
@@ -831,6 +834,8 @@ class H2WireTest(unittest.IsolatedAsyncioTestCase):
                 else:
                     chatter_requests += 1
                     self.respond(request, b'c' * 40)
+                    if chatter_requests >= 4:
+                        chatter_ready.set()
 
         async def chatter():
             index = 0
@@ -854,8 +859,11 @@ class H2WireTest(unittest.IsolatedAsyncioTestCase):
                 patch('proxy.cf_h2.REPLAY_HISTORY_PACKETS', 3):
             await channel.send(body, False)
             self.tasks.extend(asyncio.create_task(coro) for coro in (
-                server(), chatter(), receiver(), channel._recover()))
-            await asyncio.wait_for(recovered.wait(), .6)
+                server(), chatter(), receiver()))
+            # Exercise history pruning before recovery, independent of CPU speed.
+            await asyncio.wait_for(chatter_ready.wait(), 2)
+            self.tasks.append(asyncio.create_task(channel._recover()))
+            await asyncio.wait_for(recovered.wait(), 2)
             self.assertGreater(chatter_requests, 3)
             self.assertLessEqual(len(channel.replay_history), 3)
             self.assertIn(original[1], self.transport.connection.streams)

@@ -1,0 +1,8 @@
+-r requirements.txt
+psutil==7.0.0
+customtkinter==5.2.2
+Pillow==12.1.1
+pyperclip==1.9.0
+pytest
+pytest-subtests
+ruff
