@@ -460,7 +460,10 @@ async def _run(stop_event: Optional[asyncio.Event] = None):
     log.info("=" * 60)
     log.info("  Telegram MTProto WS Bridge Proxy")
     log.info("  Listening on   %s:%d", proxy_config.host, proxy_config.port)
-    log.info("  Secret:        %s", proxy_config.secret)
+    if proxy_config.hide_secret:
+        log.info("  Secret:        hidden")
+    else:
+        log.info("  Secret:        %s", proxy_config.secret)
     if ftls:
         log.info("  Fake TLS:      %s", ftls)
     log.info("  Target DC IPs:")
@@ -479,7 +482,9 @@ async def _run(stop_event: Optional[asyncio.Event] = None):
         log.info("  No secure:     enabled (port 80 for CF proxy/worker)")
     log.info("=" * 60)
     log.info("  Connect:")
-    if ftls:
+    if proxy_config.hide_secret:
+        log.info("    link hidden; print it with: sudo tg-ws-proxy-link")
+    elif ftls:
         log.info("    %s", ee_link)
     else:
         log.info("    %s", dd_link)
@@ -667,6 +672,8 @@ def main():
     ap.add_argument('--proxy-protocol', action='store_true',
                     help='Accept PROXY protocol v1 header '
                          '(for use behind nginx/haproxy with proxy_protocol on)')
+    ap.add_argument('--hide-secret', action='store_true',
+                    help='Do not write the secret and connection link to logs')
     args = ap.parse_args()
 
     if args.dc_ip is None:
@@ -695,7 +702,10 @@ def main():
             sys.exit(1)
     else:
         secret_hex = os.urandom(16).hex()
-        log.info("Generated secret: %s", secret_hex)
+        if args.hide_secret:
+            log.info("Generated a random secret (hidden)")
+        else:
+            log.info("Generated secret: %s", secret_hex)
 
     proxy_config.port = args.port
     proxy_config.host = args.host
@@ -711,6 +721,7 @@ def main():
     proxy_config.fake_tls_domain = args.fake_tls_domain.strip()
     proxy_config.proxy_protocol = args.proxy_protocol
     proxy_config.force_test_dc = args.force_test_dc
+    proxy_config.hide_secret = args.hide_secret
 
     log_level = logging.DEBUG if args.verbose else logging.INFO
     log_fmt = logging.Formatter('%(asctime)s  %(levelname)-5s  %(message)s',

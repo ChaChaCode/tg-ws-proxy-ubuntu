@@ -17,13 +17,23 @@ jobs:
           python3 -m venv .venv
           .venv/bin/pip install -r ubuntu/requirements-dev.txt
           PYTHONPATH=. .venv/bin/python -m pytest -q
-          .venv/bin/ruff check proxy utils ubuntu
+          .venv/bin/ruff check proxy utils ubuntu bot-api
           bash -n install.sh && bash -n uninstall.sh
-          shellcheck --severity=warning install.sh uninstall.sh .github/scripts/test-install.sh
+          shellcheck --severity=warning install.sh install-bot-api.sh uninstall.sh ubuntu/run-bot-api.sh .github/scripts/test-install.sh
       - name: Verify install, restart and uninstall
         run: sudo bash .github/scripts/test-install.sh
+  bot-api:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build --build-arg BUILD_JOBS=2 -f bot-api/Dockerfile -t tg-ws-proxy-ubuntu-bot-api:1 .
+      - run: |
+          docker run --rm --network none --entrypoint python3 \
+            --mount type=bind,source="$PWD/bot-api/check_route.py",target=/check_route.py,readonly \
+            tg-ws-proxy-ubuntu-bot-api:1 /check_route.py
   publish:
-    needs: verify
+    needs: [verify, bot-api]
     runs-on: ubuntu-24.04
     permissions:
       contents: write

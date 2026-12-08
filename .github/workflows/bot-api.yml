@@ -1,0 +1,21 @@
+name: Bot API gateway
+on:
+  workflow_dispatch:
+  push:
+    paths: ['bot-api/**', '.github/workflows/bot-api.yml']
+  pull_request:
+    paths: ['bot-api/**', '.github/workflows/bot-api.yml']
+permissions:
+  contents: read
+jobs:
+  build-and-check-route:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build --build-arg BUILD_JOBS=2 -f bot-api/Dockerfile -t tg-ws-proxy-ubuntu-bot-api:1 .
+      - name: Check HTTP to MTProto route without external network access
+        run: |
+          docker run --rm --network none --entrypoint python3 \
+            --mount type=bind,source="$PWD/bot-api/check_route.py",target=/check_route.py,readonly \
+            tg-ws-proxy-ubuntu-bot-api:1 /check_route.py

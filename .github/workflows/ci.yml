@@ -18,6 +18,6 @@ jobs:
       - run: .venv/bin/python -m pytest -q
         env:
           PYTHONPATH: .
-      - run: .venv/bin/ruff check proxy utils ubuntu
+      - run: .venv/bin/ruff check proxy utils ubuntu bot-api
       - name: Verify install, restart and uninstall
         run: sudo bash .github/scripts/test-install.sh

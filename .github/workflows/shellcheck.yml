@@ -8,7 +8,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          for script in install.sh uninstall.sh .github/scripts/test-install.sh; do
+          for script in install.sh install-bot-api.sh uninstall.sh ubuntu/run-bot-api.sh .github/scripts/test-install.sh; do
             bash -n "$script"
           done
-      - run: shellcheck --severity=warning install.sh uninstall.sh .github/scripts/test-install.sh
+      - run: shellcheck --severity=warning install.sh install-bot-api.sh uninstall.sh ubuntu/run-bot-api.sh .github/scripts/test-install.sh
